@@ -345,7 +345,7 @@
     <header>
       <div class="title-wrap">
         <h1>🍺 매일 음주량 체크</h1>
-        <span class="ver-badge">v1.3</span>
+        <span class="ver-badge">v1.4</span>
       </div>
       <div class="date-nav">
         <button class="nav-btn" onclick="moveDay(-1)">◀</button>
@@ -438,7 +438,7 @@
       <div class="log-list" id="logList"></div>
     </div>
 
-    <div class="app-footer">🍺 매일 음주량 체크 · v1.3 (2026-12-01)</div>
+    <div class="app-footer">🍺 매일 음주량 체크 · v1.4 (2026-12-02)</div>
   </div>
 
   <div class="toast" id="toast">저장했어요!</div>
@@ -483,7 +483,7 @@
       return `${prefix}${d.getMonth() + 1}/${d.getDate()}(${w})`;
     }
 
-    // 귀여운 커스텀 맥주잔 SVG (거품·표정·볼터치) — 모든 기기에서 동일하게 보이도록 인라인
+    // 귀여운 커스텀 맥주잔 SVG (거품·슬픈 표정·눈물) — 모든 기기에서 동일하게 보이도록 인라인
     function beerIcon(size) {
       const s = size || 18;
       return `<svg class="beer-ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">` +
@@ -491,11 +491,21 @@
         `<rect x="3.6" y="8.8" width="13.2" height="12" rx="3.2" fill="#FBBF24" stroke="#8A4B12" stroke-width="1.4"/>` +
         `<path d="M6.2 11.8v5.2" stroke="#FDE68A" stroke-width="1.5" stroke-linecap="round"/>` +
         `<path d="M4.1 9.4H3.2C2.0 9.4 1.2 8.5 1.2 7.5 1.2 6.6 1.8 5.8 2.7 5.6 2.9 4.2 4.0 3.2 5.4 3.2 5.6 3.2 5.8 3.2 6.0 3.3 6.6 2.4 7.6 1.9 8.7 1.9 9.9 1.9 11.0 2.5 11.6 3.6 11.8 3.5 12.1 3.5 12.3 3.5 13.7 3.5 14.8 4.5 15.1 5.8 16.1 6.0 16.8 6.8 16.8 7.8 16.8 8.7 16.2 9.4 15.3 9.4Z" fill="#FFFFFF" stroke="#8A4B12" stroke-width="1.3" stroke-linejoin="round"/>` +
-        `<circle cx="8.1" cy="14.3" r="1.05" fill="#6B3F12"/>` +
-        `<circle cx="12.4" cy="14.3" r="1.05" fill="#6B3F12"/>` +
-        `<circle cx="5.7" cy="16.5" r="1.25" fill="#FB7185" opacity="0.65"/>` +
-        `<circle cx="14.8" cy="16.5" r="1.25" fill="#FB7185" opacity="0.65"/>` +
-        `<path d="M9.5 16.9q1.4 1.4 2.8 0" stroke="#6B3F12" stroke-width="1.2" stroke-linecap="round"/>` +
+        // 슬픈 표정: 처진 눈썹 + 시무룩한 눈 + 아래로 굽은 입 + 눈물 한 방울
+        // 22px 미만(달력 18px·버튼 19px)은 눈썹을 빼고 이목구비를 키워 작은 크기에서도 표정이 또렷하게 보이도록 한다
+        (s < 22
+          ? `<circle cx="7.4" cy="14.6" r="1.3" fill="#6B3F12"/>` +
+            `<circle cx="13.0" cy="14.6" r="1.3" fill="#6B3F12"/>` +
+            `<path d="M7.1 15.8c-.6.82-.88 1.22-.88 1.5a.88.88 0 0 0 1.76 0c0-.28-.28-.68-.88-1.5Z" fill="#60A5FA" stroke="#3B82F6" stroke-width="0.5" stroke-linejoin="round"/>` +
+            `<circle cx="15.1" cy="16.7" r="1.15" fill="#FB7185" opacity="0.55"/>` +
+            `<path d="M8.2 18.0q2.0-1.9 4.0 0" stroke="#6B3F12" stroke-width="1.6" stroke-linecap="round" fill="none"/>`
+          : `<path d="M6.3 12.8 8.3 11.8" stroke="#6B3F12" stroke-width="1.15" stroke-linecap="round"/>` +
+            `<path d="M12.1 11.8 14.1 12.8" stroke="#6B3F12" stroke-width="1.15" stroke-linecap="round"/>` +
+            `<circle cx="7.5" cy="14.7" r="1.1" fill="#6B3F12"/>` +
+            `<circle cx="12.9" cy="14.7" r="1.1" fill="#6B3F12"/>` +
+            `<path d="M7.2 15.9c-.55.75-.8 1.12-.8 1.38a.8.8 0 0 0 1.6 0c0-.26-.25-.63-.8-1.38Z" fill="#60A5FA" stroke="#3B82F6" stroke-width="0.5" stroke-linejoin="round"/>` +
+            `<circle cx="14.9" cy="16.6" r="1.15" fill="#FB7185" opacity="0.55"/>` +
+            `<path d="M8.5 18.3q1.7-1.75 3.4 0" stroke="#6B3F12" stroke-width="1.3" stroke-linecap="round" fill="none"/>`) +
         `</svg>`;
     }
 
