@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>매일 음주량 체크</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --text: #111827;
+      --sub: #6b7280;
+      --border: #e5e7eb;
+      --sober: #059669;
+      --sober-bg: #ecfdf5;
+      --drink: #d97706;
+      --drink-bg: #fffbeb;
+      --accent: #111827;
+      --accent-text: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --sub: #94a3b8;
+        --border: #334155;
+        --sober: #34d399;
+        --sober-bg: rgba(52, 211, 153, 0.14);
+        --drink: #fbbf24;
+        --drink-bg: rgba(251, 191, 36, 0.14);
+        --accent: #f8fafc;
+        --accent-text: #0f172a;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: 44px;
+    }
+    .wrap { max-width: 540px; margin: 0 auto; padding: 14px; }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    h1 { font-size: 19px; font-weight: 800; margin: 0; letter-spacing: -0.3px; }
+    .title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .ver-badge {
+      flex: none;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--sub);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 6px;
+      line-height: 1.3;
+      letter-spacing: 0.2px;
+    }
+    .app-footer {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--sub);
+      padding: 8px 0 6px;
+      letter-spacing: 0.2px;
+    }
+    .date-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .date-label {
+      font-size: 13px;
+      font-weight: 700;
+      min-width: 96px;
+      text-align: center;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+
+    /* 통계 3칸 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 10px;
+      text-align: center;
+    }
+    .stat-val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; color: var(--sub); margin-top: 2px; font-weight: 600; }
+
+    /* 음주 여부 버튼 */
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .status-btn {
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 14px 10px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .status-btn .sub { font-size: 11px; font-weight: 600; color: var(--sub); }
+    .status-btn.active-sober {
+      border-color: var(--sober);
+      background: var(--sober-bg);
+      color: var(--sober);
+    }
+    .status-btn.active-drink {
+      border-color: var(--drink);
+      background: var(--drink-bg);
+      color: var(--drink);
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sub);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+      font-family: inherit;
+    }
+    input[type="text"]:focus, textarea:focus { border-color: #64748b; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:active { opacity: 0.7; }
+
+    .save-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn-primary {
+      flex: 1;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--sub);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 달력 */
+    .cal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .cal-title { font-size: 15px; font-weight: 800; }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      text-align: center;
+    }
+    .cal-dow { font-size: 11px; color: var(--sub); font-weight: 700; padding-bottom: 4px; }
+    .cal-cell {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      position: relative;
+    }
+    .cal-cell.empty { cursor: default; }
+    .cal-cell.today { border-color: var(--text); }
+    .cal-cell.selected { box-shadow: inset 0 0 0 2px var(--text); }
+    .cal-cell.sober { background: var(--sober-bg); color: var(--sober); }
+    .cal-cell.drink { background: var(--drink-bg); color: var(--drink); }
+    .cal-dot { font-size: 9px; line-height: 1; margin-top: 1px; }
+
+    /* 최근 기록 */
+    .log-list { display: flex; flex-direction: column; gap: 8px; }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      gap: 10px;
+      cursor: pointer;
+    }
+    .log-date { font-size: 12px; font-weight: 700; color: var(--sub); white-space: nowrap; }
+    .log-detail { flex: 1; font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .log-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .log-badge.sober { background: var(--sober-bg); color: var(--sober); }
+    .log-badge.drink { background: var(--drink-bg); color: var(--drink); }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title-wrap">
+        <h1>🍺 매일 음주량 체크</h1>
+        <span class="ver-badge">v1.0</span>
+      </div>
+      <div class="date-nav">
+        <button class="nav-btn" onclick="moveDay(-1)">◀</button>
+        <span class="date-label" id="selectedDateLabel"></span>
+        <button class="nav-btn" onclick="moveDay(1)">▶</button>
+      </div>
+    </header>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-val" id="streakVal" style="color:var(--sober);">0일</div>
+        <div class="stat-lbl">연속 금주</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="monthSoberVal">0일</div>
+        <div class="stat-lbl">이번 달 금주</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="monthDrinkVal" style="color:var(--drink);">0일</div>
+        <div class="stat-lbl">이번 달 음주</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="status-grid">
+        <button type="button" class="status-btn" id="btnSober" onclick="setStatus('sober')">
+          <span>🚫 금주</span>
+          <span class="sub">오늘은 안 마셨어요</span>
+        </button>
+        <button type="button" class="status-btn" id="btnDrink" onclick="setStatus('drink')">
+          <span>🍺 음주함</span>
+          <span class="sub">얼마나 마셨는지 기록</span>
+        </button>
+      </div>
+
+      <div id="drinkDetailBox">
+        <div class="field-label">
+          <span>얼마나 마셨나요?</span>
+          <button type="button" style="border:none;background:none;color:var(--sub);font-size:11px;cursor:pointer;padding:0;" onclick="clearAmount()">비우기</button>
+        </div>
+        <input id="amountInput" type="text" placeholder="예: 소주 1병, 맥주 1병, 하이볼 2잔" />
+
+        <div class="chips">
+          <button type="button" class="chip" onclick="addPreset('소주 반병')">+ 소주 반병</button>
+          <button type="button" class="chip" onclick="addPreset('소주 1병')">+ 소주 1병</button>
+          <button type="button" class="chip" onclick="addPreset('맥주 1캔')">+ 맥주 1캔</button>
+          <button type="button" class="chip" onclick="addPreset('맥주 1병')">+ 맥주 1병</button>
+          <button type="button" class="chip" onclick="addPreset('맥주 500cc')">+ 맥주 500cc</button>
+          <button type="button" class="chip" onclick="addPreset('막걸리 1병')">+ 막걸리 1병</button>
+          <button type="button" class="chip" onclick="addPreset('와인 1잔')">+ 와인 1잔</button>
+          <button type="button" class="chip" onclick="addPreset('하이볼 1잔')">+ 하이볼 1잔</button>
+        </div>
+      </div>
+
+      <div class="field-label"><span>메모 (선택)</span></div>
+      <input id="memoInput" type="text" placeholder="예: 회식, 집에서 혼술, 컨디션 등" />
+
+      <div class="save-row">
+        <button type="button" class="btn-ghost" onclick="deleteEntry()">기록 삭제</button>
+        <button type="button" class="btn-primary" onclick="saveEntry()">저장하기</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cal-head">
+        <button class="nav-btn" onclick="moveMonth(-1)">◀</button>
+        <span class="cal-title" id="calTitle"></span>
+        <button class="nav-btn" onclick="moveMonth(1)">▶</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="field-label" style="margin-bottom:10px;">
+        <span>최근 기록</span>
+        <span style="display:flex;gap:8px;">
+          <button type="button" style="border:none;background:none;color:var(--sub);font-size:11px;font-weight:700;cursor:pointer;padding:0;" onclick="exportData()">백업</button>
+          <button type="button" style="border:none;background:none;color:var(--sub);font-size:11px;font-weight:700;cursor:pointer;padding:0;" onclick="importData()">복원</button>
+        </span>
+      </div>
+      <div class="log-list" id="logList"></div>
+    </div>
+
+    <div class="app-footer">🍺 매일 음주량 체크 · v1.0</div>
+  </div>
+
+  <div class="toast" id="toast">저장했어요!</div>
+
+  <script>
+    const STORAGE_KEY = "daily_drink_tracker_v1";
+    let records = loadRecords();
+    let selectedDate = toYmd(new Date());
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth();
+    let currentStatus = "sober";
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function toYmd(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseYmd(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatKorDate(str) {
+      const d = parseYmd(str);
+      const w = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
+      const today = toYmd(new Date());
+      const prefix = str === today ? "오늘 · " : "";
+      return `${prefix}${d.getMonth() + 1}/${d.getDate()}(${w})`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1500);
+    }
+
+    function setStatus(status) {
+      currentStatus = status;
+      document.getElementById("btnSober").className = "status-btn" + (status === "sober" ? " active-sober" : "");
+      document.getElementById("btnDrink").className = "status-btn" + (status === "drink" ? " active-drink" : "");
+      document.getElementById("drinkDetailBox").style.display = status === "drink" ? "block" : "none";
+    }
+
+    function addPreset(text) {
+      setStatus("drink");
+      const inp = document.getElementById("amountInput");
+      const cur = inp.value.trim();
+      inp.value = cur ? `${cur}, ${text}` : text;
+    }
+
+    function clearAmount() {
+      document.getElementById("amountInput").value = "";
+    }
+
+    function loadSelectedDateUI() {
+      document.getElementById("selectedDateLabel").textContent = formatKorDate(selectedDate);
+      const rec = records[selectedDate];
+      if (rec) {
+        setStatus(rec.status || "sober");
+        document.getElementById("amountInput").value = rec.amount || "";
+        document.getElementById("memoInput").value = rec.memo || "";
+      } else {
+        setStatus("sober");
+        document.getElementById("amountInput").value = "";
+        document.getElementById("memoInput").value = "";
+      }
+      renderStats();
+      renderCalendar();
+      renderLogs();
+    }
+
+    function saveEntry() {
+      const amount = document.getElementById("amountInput").value.trim();
+      const memo = document.getElementById("memoInput").value.trim();
+      if (currentStatus === "drink" && !amount) {
+        alert("얼마나 마셨는지 입력해 주세요! (예: 소주 1병, 맥주 1병)");
+        document.getElementById("amountInput").focus();
+        return;
+      }
+      records[selectedDate] = {
+        status: currentStatus,
+        amount: currentStatus === "drink" ? amount : "",
+        memo,
+        updatedAt: Date.now()
+      };
+      persist();
+      showToast(currentStatus === "sober" ? "금주 기록 저장! 👏" : "음주 기록 저장 완료");
+      loadSelectedDateUI();
+    }
+
+    function deleteEntry() {
+      if (!records[selectedDate]) return showToast("삭제할 기록이 없어요");
+      delete records[selectedDate];
+      persist();
+      showToast("기록을 삭제했어요");
+      loadSelectedDateUI();
+    }
+
+    function moveDay(delta) {
+      const d = parseYmd(selectedDate);
+      d.setDate(d.getDate() + delta);
+      selectedDate = toYmd(d);
+      viewYear = d.getFullYear();
+      viewMonth = d.getMonth();
+      loadSelectedDateUI();
+    }
+
+    function moveMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCalendar();
+      renderStats();
+    }
+
+    function selectDate(ymd) {
+      selectedDate = ymd;
+      loadSelectedDateUI();
+    }
+
+    function renderStats() {
+      const prefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-`;
+      let soberCnt = 0;
+      let drinkCnt = 0;
+      Object.entries(records).forEach(([k, v]) => {
+        if (k.startsWith(prefix)) {
+          if (v.status === "sober") soberCnt++;
+          else if (v.status === "drink") drinkCnt++;
+        }
+      });
+      document.getElementById("monthSoberVal").textContent = `${soberCnt}일`;
+      document.getElementById("monthDrinkVal").textContent = `${drinkCnt}일`;
+
+      // 연속 금주 계산 (오늘 또는 어제부터 거슬러 올라가며 sober 카운트)
+      let streak = 0;
+      const d = new Date();
+      if (records[toYmd(d)]?.status === "drink") {
+        streak = 0;
+      } else {
+        if (!records[toYmd(d)]) d.setDate(d.getDate() - 1);
+        while (records[toYmd(d)]?.status === "sober") {
+          streak++;
+          d.setDate(d.getDate() - 1);
+        }
+      }
+      document.getElementById("streakVal").textContent = `${streak}일`;
+    }
+
+    function renderCalendar() {
+      document.getElementById("calTitle").textContent = `${viewYear}년 ${viewMonth + 1}월`;
+      const grid = document.getElementById("calGrid");
+      grid.innerHTML = "";
+      ["일", "월", "화", "수", "목", "금", "토"].forEach(w => {
+        const el = document.createElement("div");
+        el.className = "cal-dow";
+        el.textContent = w;
+        grid.appendChild(el);
+      });
+
+      const firstDow = new Date(viewYear, viewMonth, 1).getDay();
+      const lastDate = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const today = toYmd(new Date());
+
+      for (let i = 0; i < firstDow; i++) {
+        const empty = document.createElement("div");
+        empty.className = "cal-cell empty";
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= lastDate; day++) {
+        const ymd = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const rec = records[ymd];
+        const cell = document.createElement("div");
+        cell.className = "cal-cell";
+        if (ymd === today) cell.classList.add("today");
+        if (ymd === selectedDate) cell.classList.add("selected");
+        if (rec?.status === "sober") cell.classList.add("sober");
+        if (rec?.status === "drink") cell.classList.add("drink");
+
+        const icon = rec?.status === "sober" ? "○" : rec?.status === "drink" ? "🍺" : "";
+        cell.innerHTML = `<span>${day}</span>${icon ? `<span class="cal-dot">${icon}</span>` : ""}`;
+        cell.onclick = () => selectDate(ymd);
+        grid.appendChild(cell);
+      }
+    }
+
+    function renderLogs() {
+      const box = document.getElementById("logList");
+      const keys = Object.keys(records).sort().reverse().slice(0, 14);
+      if (!keys.length) {
+        box.innerHTML = `<div style="text-align:center;color:var(--sub);font-size:12px;padding:12px 0;">아직 기록이 없어요. 오늘 상태를 저장해 보세요!</div>`;
+        return;
+      }
+      box.innerHTML = "";
+      keys.forEach(k => {
+        const rec = records[k];
+        const row = document.createElement("div");
+        row.className = "log-item";
+        row.onclick = () => {
+          const d = parseYmd(k);
+          viewYear = d.getFullYear();
+          viewMonth = d.getMonth();
+          selectDate(k);
+        };
+        const detail = rec.status === "drink"
+          ? `${rec.amount}${rec.memo ? " · " + rec.memo : ""}`
+          : (rec.memo || "금주 성공");
+        row.innerHTML = `
+          <span class="log-date">${formatKorDate(k)}</span>
+          <span class="log-detail">${escapeHtml(detail)}</span>
+          <span class="log-badge ${rec.status}">${rec.status === "sober" ? "금주" : "음주"}</span>
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+    }
+
+    function exportData() {
+      const txt = JSON.stringify(records);
+      navigator.clipboard?.writeText(txt).then(() => showToast("기록을 복사했어요!"))
+        .catch(() => prompt("아래 텍스트를 복사하세요:", txt));
+    }
+
+    function importData() {
+      const raw = prompt("백업한 JSON 텍스트를 붙여넣으세요:");
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+        records = parsed;
+        persist();
+        loadSelectedDateUI();
+        showToast("복원 완료!");
+      } catch {
+        alert("올바른 백업 형식이 아닙니다.");
+      }
+    }
+
+    loadSelectedDateUI();
+  </script>
+</body>
+</html>
