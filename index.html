@@ -193,6 +193,23 @@
       cursor: pointer;
     }
     .chip:active { opacity: 0.7; }
+    .chip.selected {
+      background: var(--drink-bg);
+      border-color: var(--drink);
+      color: var(--drink);
+      font-weight: 800;
+    }
+    .pick-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--sub);
+      margin-top: 12px;
+    }
+    .pick-label .pick-hint { font-weight: 600; color: var(--sub); }
+    #typeChips { margin-bottom: 2px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    #typeChips .chip { padding: 7px 4px; font-size: 12px; text-align: center; letter-spacing: -0.2px; }
+    #qtyChips { margin-bottom: 12px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .qty-chip { padding: 7px 0; text-align: center; font-variant-numeric: tabular-nums; }
 
     .save-row {
       display: flex;
@@ -304,7 +321,7 @@
     <header>
       <div class="title-wrap">
         <h1>🍺 매일 음주량 체크</h1>
-        <span class="ver-badge">v1.1</span>
+        <span class="ver-badge">v1.2</span>
       </div>
       <div class="date-nav">
         <button class="nav-btn" onclick="moveDay(-1)">◀</button>
@@ -345,17 +362,26 @@
           <span>얼마나 마셨나요?</span>
           <button type="button" style="border:none;background:none;color:var(--sub);font-size:11px;cursor:pointer;padding:0;" onclick="clearAmount()">비우기</button>
         </div>
-        <input id="amountInput" type="text" placeholder="예: 소주 1병, 맥주 1병, 하이볼 2잔" />
+        <input id="amountInput" type="text" placeholder="예: 소주 1병, 맥주 2잔 (직접 입력도 가능)" />
 
-        <div class="chips">
-          <button type="button" class="chip" onclick="addPreset('소주 반병')">+ 소주 반병</button>
-          <button type="button" class="chip" onclick="addPreset('소주 1병')">+ 소주 1병</button>
-          <button type="button" class="chip" onclick="addPreset('맥주 1캔')">+ 맥주 1캔</button>
-          <button type="button" class="chip" onclick="addPreset('맥주 1병')">+ 맥주 1병</button>
-          <button type="button" class="chip" onclick="addPreset('맥주 500cc')">+ 맥주 500cc</button>
-          <button type="button" class="chip" onclick="addPreset('막걸리 1병')">+ 막걸리 1병</button>
-          <button type="button" class="chip" onclick="addPreset('와인 1잔')">+ 와인 1잔</button>
-          <button type="button" class="chip" onclick="addPreset('하이볼 1잔')">+ 하이볼 1잔</button>
+        <div class="pick-label">① 주류 선택</div>
+        <div class="chips" id="typeChips">
+          <button type="button" class="chip" data-name="소주" data-unit="병" onclick="selectDrinkType(this)">소주</button>
+          <button type="button" class="chip" data-name="맥주" data-unit="캔" onclick="selectDrinkType(this)">맥주</button>
+          <button type="button" class="chip" data-name="생맥주" data-unit="잔" data-note="500cc" onclick="selectDrinkType(this)">생맥주</button>
+          <button type="button" class="chip" data-name="막걸리" data-unit="병" onclick="selectDrinkType(this)">막걸리</button>
+          <button type="button" class="chip" data-name="와인" data-unit="잔" onclick="selectDrinkType(this)">와인</button>
+          <button type="button" class="chip" data-name="무알콜맥주" data-unit="캔" onclick="selectDrinkType(this)">무알콜맥주</button>
+        </div>
+
+        <div class="pick-label">② 수량 선택 <span class="pick-hint" id="pickHint">— 주류를 먼저 골라 주세요</span></div>
+        <div class="chips" id="qtyChips">
+          <button type="button" class="chip qty-chip" onclick="addQuantity(0.5)">반</button>
+          <button type="button" class="chip qty-chip" onclick="addQuantity(1)">1</button>
+          <button type="button" class="chip qty-chip" onclick="addQuantity(2)">2</button>
+          <button type="button" class="chip qty-chip" onclick="addQuantity(3)">3</button>
+          <button type="button" class="chip qty-chip" onclick="addQuantity(4)">4</button>
+          <button type="button" class="chip qty-chip" onclick="addQuantity(5)">5</button>
         </div>
       </div>
 
@@ -388,7 +414,7 @@
       <div class="log-list" id="logList"></div>
     </div>
 
-    <div class="app-footer">🍺 매일 음주량 체크 · v1.1 (2026-12-01)</div>
+    <div class="app-footer">🍺 매일 음주량 체크 · v1.2 (2026-12-01)</div>
   </div>
 
   <div class="toast" id="toast">저장했어요!</div>
@@ -447,11 +473,55 @@
       document.getElementById("drinkDetailBox").style.display = status === "drink" ? "block" : "none";
     }
 
-    function addPreset(text) {
+    let pickedDrink = null;
+
+    function selectDrinkType(btn) {
       setStatus("drink");
+      const name = btn.dataset.name;
+      const unit = btn.dataset.unit;
+      const wasPicked = pickedDrink && pickedDrink.name === name;
+      document.querySelectorAll("#typeChips .chip").forEach((b) => b.classList.remove("selected"));
+      if (wasPicked) {
+        pickedDrink = null; // 다시 누르면 선택 해제
+      } else {
+        btn.classList.add("selected");
+        pickedDrink = { name, unit, note: btn.dataset.note || "" };
+      }
+      updatePickHint();
+    }
+
+    function qtyText(qty, unit) {
+      return (qty === 0.5 ? "반" : String(qty)) + unit;
+    }
+
+    function updatePickHint() {
+      const hint = document.getElementById("pickHint");
+      hint.textContent = pickedDrink
+        ? `— ${pickedDrink.name}${pickedDrink.note ? ` (${pickedDrink.note})` : ""} (단위: ${pickedDrink.unit})`
+        : "— 주류를 먼저 골라 주세요";
+    }
+
+    function addQuantity(qty) {
+      setStatus("drink");
+      if (!pickedDrink) {
+        showToast("주류를 먼저 골라 주세요");
+        return;
+      }
+      const { name, unit } = pickedDrink;
+      const token = `${name} ${qtyText(qty, unit)}`;
       const inp = document.getElementById("amountInput");
       const cur = inp.value.trim();
-      inp.value = cur ? `${cur}, ${text}` : text;
+      const parts = cur ? cur.split(",").map((s) => s.trim()).filter(Boolean) : [];
+      const idx = parts.findIndex((p) => p === name || p.startsWith(name + " "));
+      if (idx >= 0) {
+        parts[idx] = token;
+        inp.value = parts.join(", ");
+        showToast(`${token} 로 바꿨어요`);
+      } else {
+        parts.push(token);
+        inp.value = parts.join(", ");
+        showToast(`${token} 추가했어요`);
+      }
     }
 
     function clearAmount() {
