@@ -50,8 +50,9 @@
       justify-content: space-between;
       margin-bottom: 12px;
       gap: 8px;
+      flex-wrap: wrap;
     }
-    h1 { font-size: 19px; font-weight: 800; margin: 0; letter-spacing: -0.3px; }
+    h1 { font-size: 19px; font-weight: 800; margin: 0; letter-spacing: -0.3px; word-break: keep-all; }
     .title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .ver-badge {
       flex: none;
@@ -303,7 +304,7 @@
     <header>
       <div class="title-wrap">
         <h1>🍺 매일 음주량 체크</h1>
-        <span class="ver-badge">v1.0</span>
+        <span class="ver-badge">v1.1</span>
       </div>
       <div class="date-nav">
         <button class="nav-btn" onclick="moveDay(-1)">◀</button>
@@ -387,7 +388,7 @@
       <div class="log-list" id="logList"></div>
     </div>
 
-    <div class="app-footer">🍺 매일 음주량 체크 · v1.0 (2026-12-01)</div>
+    <div class="app-footer">🍺 매일 음주량 체크 · v1.1 (2026-12-01)</div>
   </div>
 
   <div class="toast" id="toast">저장했어요!</div>
@@ -624,24 +625,53 @@
     }
 
     function exportData() {
-      const txt = JSON.stringify(records);
-      navigator.clipboard?.writeText(txt).then(() => showToast("기록을 복사했어요!"))
-        .catch(() => prompt("아래 텍스트를 복사하세요:", txt));
+      const txt = JSON.stringify(records, null, 2);
+      const blob = new Blob([txt], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `drink-backup-${toYmd(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      showToast("백업 파일을 내려받았어요!");
     }
 
     function importData() {
-      const raw = prompt("백업한 JSON 텍스트를 붙여넣으세요:");
-      if (!raw) return;
-      try {
-        const parsed = JSON.parse(raw);
-        if (typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
-        records = parsed;
-        persist();
-        loadSelectedDateUI();
-        showToast("복원 완료!");
-      } catch {
-        alert("올바른 백업 형식이 아닙니다.");
-      }
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".json,application/json";
+      input.style.display = "none";
+      document.body.appendChild(input);
+      input.addEventListener("change", () => {
+        const file = input.files && input.files[0];
+        if (!file) {
+          input.remove();
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          input.remove();
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new Error();
+            if (!confirm("기존 기록을 백업 파일 내용으로 덮어쓸까요?")) return;
+            records = parsed;
+            persist();
+            loadSelectedDateUI();
+            showToast("복원 완료!");
+          } catch {
+            alert("올바른 백업 형식이 아닙니다.");
+          }
+        };
+        reader.onerror = () => {
+          input.remove();
+          alert("파일을 읽지 못했어요.");
+        };
+        reader.readAsText(file, "utf-8");
+      });
+      input.click();
     }
 
     loadSelectedDateUI();
