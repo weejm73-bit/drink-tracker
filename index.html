@@ -11,10 +11,16 @@
       --text: #111827;
       --sub: #6b7280;
       --border: #e5e7eb;
-      --sober: #059669;
-      --sober-bg: #ecfdf5;
-      --drink: #d97706;
-      --drink-bg: #fffbeb;
+      --sober: #047857;
+      --sober-strong: #10b981;
+      --sober-bg: #bbf7d0;
+      --sober-ink: #065f46;
+      --sober-soft: #ecfdf5;
+      --drink: #c2410c;
+      --drink-strong: #f97316;
+      --drink-bg: #fed7aa;
+      --drink-ink: #9a3412;
+      --drink-soft: #fff7ed;
       --accent: #111827;
       --accent-text: #ffffff;
     }
@@ -26,9 +32,15 @@
         --sub: #94a3b8;
         --border: #334155;
         --sober: #34d399;
-        --sober-bg: rgba(52, 211, 153, 0.14);
+        --sober-strong: #34d399;
+        --sober-bg: #065f46;
+        --sober-ink: #d1fae5;
+        --sober-soft: rgba(16, 185, 129, 0.16);
         --drink: #fbbf24;
-        --drink-bg: rgba(251, 191, 36, 0.14);
+        --drink-strong: #fb923c;
+        --drink-bg: #7c2d12;
+        --drink-ink: #fed7aa;
+        --drink-soft: rgba(251, 146, 60, 0.16);
         --accent: #f8fafc;
         --accent-text: #0f172a;
       }
@@ -119,6 +131,8 @@
     }
     .stat-val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .stat-lbl { font-size: 11px; color: var(--sub); margin-top: 2px; font-weight: 600; }
+    .stat-box.stat-sober { background: var(--sober-soft); border-color: var(--sober-strong); }
+    .stat-box.stat-drink { background: var(--drink-soft); border-color: var(--drink-strong); }
 
     /* 음주 여부 버튼 */
     .status-grid {
@@ -142,16 +156,19 @@
       gap: 4px;
     }
     .status-btn .sub { font-size: 11px; font-weight: 600; color: var(--sub); }
+    .status-btn .btn-label { display: flex; align-items: center; justify-content: center; gap: 5px; }
     .status-btn.active-sober {
-      border-color: var(--sober);
+      border-color: var(--sober-strong);
       background: var(--sober-bg);
-      color: var(--sober);
+      color: var(--sober-ink);
     }
+    .status-btn.active-sober .sub { color: var(--sober-ink); opacity: 0.85; }
     .status-btn.active-drink {
-      border-color: var(--drink);
+      border-color: var(--drink-strong);
       background: var(--drink-bg);
-      color: var(--drink);
+      color: var(--drink-ink);
     }
+    .status-btn.active-drink .sub { color: var(--drink-ink); opacity: 0.85; }
 
     .field-label {
       font-size: 12px;
@@ -195,8 +212,8 @@
     .chip:active { opacity: 0.7; }
     .chip.selected {
       background: var(--drink-bg);
-      border-color: var(--drink);
-      color: var(--drink);
+      border-color: var(--drink-strong);
+      color: var(--drink-ink);
       font-weight: 800;
     }
     .pick-label {
@@ -249,7 +266,7 @@
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 5px;
+      gap: 6px;
       text-align: center;
     }
     .cal-dow { font-size: 11px; color: var(--sub); font-weight: 700; padding-bottom: 4px; }
@@ -260,18 +277,22 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 1px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      border: 1px solid transparent;
+      border: 1.5px solid transparent;
       position: relative;
     }
     .cal-cell.empty { cursor: default; }
-    .cal-cell.today { border-color: var(--text); }
+    .cal-cell.sober { background: var(--sober-bg); border-color: var(--sober-strong); color: var(--sober-ink); }
+    .cal-cell.drink { background: var(--drink-bg); border-color: var(--drink-strong); color: var(--drink-ink); }
     .cal-cell.selected { box-shadow: inset 0 0 0 2px var(--text); }
-    .cal-cell.sober { background: var(--sober-bg); color: var(--sober); }
-    .cal-cell.drink { background: var(--drink-bg); color: var(--drink); }
-    .cal-dot { font-size: 9px; line-height: 1; margin-top: 1px; }
+    .cal-cell.today { box-shadow: 0 0 0 1.5px var(--text); }
+    .cal-cell.today.selected { box-shadow: inset 0 0 0 2px var(--text); }
+    .cal-dot { display: flex; align-items: center; justify-content: center; height: 18px; line-height: 1; }
+    .cal-dot.sober-mark { font-size: 10px; font-weight: 800; }
+    .beer-ico { display: block; flex: none; }
 
     /* 최근 기록 */
     .log-list { display: flex; flex-direction: column; gap: 8px; }
@@ -293,6 +314,9 @@
       padding: 3px 8px;
       border-radius: 999px;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
     }
     .log-badge.sober { background: var(--sober-bg); color: var(--sober); }
     .log-badge.drink { background: var(--drink-bg); color: var(--drink); }
@@ -321,7 +345,7 @@
     <header>
       <div class="title-wrap">
         <h1>🍺 매일 음주량 체크</h1>
-        <span class="ver-badge">v1.2</span>
+        <span class="ver-badge">v1.3</span>
       </div>
       <div class="date-nav">
         <button class="nav-btn" onclick="moveDay(-1)">◀</button>
@@ -331,7 +355,7 @@
     </header>
 
     <div class="stats-grid">
-      <div class="stat-box">
+      <div class="stat-box stat-sober">
         <div class="stat-val" id="streakVal" style="color:var(--sober);">0일</div>
         <div class="stat-lbl">연속 금주</div>
       </div>
@@ -339,7 +363,7 @@
         <div class="stat-val" id="monthSoberVal">0일</div>
         <div class="stat-lbl">이번 달 금주</div>
       </div>
-      <div class="stat-box">
+      <div class="stat-box stat-drink">
         <div class="stat-val" id="monthDrinkVal" style="color:var(--drink);">0일</div>
         <div class="stat-lbl">이번 달 음주</div>
       </div>
@@ -348,11 +372,11 @@
     <div class="card">
       <div class="status-grid">
         <button type="button" class="status-btn" id="btnSober" onclick="setStatus('sober')">
-          <span>🚫 금주</span>
+          <span class="btn-label">🚫 금주</span>
           <span class="sub">오늘은 안 마셨어요</span>
         </button>
         <button type="button" class="status-btn" id="btnDrink" onclick="setStatus('drink')">
-          <span>🍺 음주함</span>
+          <span class="btn-label"><span class="icon-slot" data-icon="beer" data-size="19"></span>음주함</span>
           <span class="sub">얼마나 마셨는지 기록</span>
         </button>
       </div>
@@ -414,7 +438,7 @@
       <div class="log-list" id="logList"></div>
     </div>
 
-    <div class="app-footer">🍺 매일 음주량 체크 · v1.2 (2026-12-01)</div>
+    <div class="app-footer">🍺 매일 음주량 체크 · v1.3 (2026-12-01)</div>
   </div>
 
   <div class="toast" id="toast">저장했어요!</div>
@@ -458,6 +482,26 @@
       const prefix = str === today ? "오늘 · " : "";
       return `${prefix}${d.getMonth() + 1}/${d.getDate()}(${w})`;
     }
+
+    // 귀여운 커스텀 맥주잔 SVG (거품·표정·볼터치) — 모든 기기에서 동일하게 보이도록 인라인
+    function beerIcon(size) {
+      const s = size || 18;
+      return `<svg class="beer-ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">` +
+        `<path d="M16.8 11.4h1.1c1.9 0 3.3 1.4 3.3 3.2s-1.4 3.2-3.3 3.2h-1.1" stroke="#8A4B12" stroke-width="1.8" stroke-linecap="round"/>` +
+        `<rect x="3.6" y="8.8" width="13.2" height="12" rx="3.2" fill="#FBBF24" stroke="#8A4B12" stroke-width="1.4"/>` +
+        `<path d="M6.2 11.8v5.2" stroke="#FDE68A" stroke-width="1.5" stroke-linecap="round"/>` +
+        `<path d="M4.1 9.4H3.2C2.0 9.4 1.2 8.5 1.2 7.5 1.2 6.6 1.8 5.8 2.7 5.6 2.9 4.2 4.0 3.2 5.4 3.2 5.6 3.2 5.8 3.2 6.0 3.3 6.6 2.4 7.6 1.9 8.7 1.9 9.9 1.9 11.0 2.5 11.6 3.6 11.8 3.5 12.1 3.5 12.3 3.5 13.7 3.5 14.8 4.5 15.1 5.8 16.1 6.0 16.8 6.8 16.8 7.8 16.8 8.7 16.2 9.4 15.3 9.4Z" fill="#FFFFFF" stroke="#8A4B12" stroke-width="1.3" stroke-linejoin="round"/>` +
+        `<circle cx="8.1" cy="14.3" r="1.05" fill="#6B3F12"/>` +
+        `<circle cx="12.4" cy="14.3" r="1.05" fill="#6B3F12"/>` +
+        `<circle cx="5.7" cy="16.5" r="1.25" fill="#FB7185" opacity="0.65"/>` +
+        `<circle cx="14.8" cy="16.5" r="1.25" fill="#FB7185" opacity="0.65"/>` +
+        `<path d="M9.5 16.9q1.4 1.4 2.8 0" stroke="#6B3F12" stroke-width="1.2" stroke-linecap="round"/>` +
+        `</svg>`;
+    }
+
+    document.querySelectorAll('.icon-slot[data-icon="beer"]').forEach((el) => {
+      el.innerHTML = beerIcon(Number(el.dataset.size) || 18);
+    });
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -653,8 +697,10 @@
         if (rec?.status === "sober") cell.classList.add("sober");
         if (rec?.status === "drink") cell.classList.add("drink");
 
-        const icon = rec?.status === "sober" ? "○" : rec?.status === "drink" ? "🍺" : "";
-        cell.innerHTML = `<span>${day}</span>${icon ? `<span class="cal-dot">${icon}</span>` : ""}`;
+        let mark = "";
+        if (rec?.status === "sober") mark = `<span class="cal-dot sober-mark">○</span>`;
+        else if (rec?.status === "drink") mark = `<span class="cal-dot">${beerIcon(18)}</span>`;
+        cell.innerHTML = `<span class="cal-num">${day}</span>${mark}`;
         cell.onclick = () => selectDate(ymd);
         grid.appendChild(cell);
       }
@@ -684,7 +730,7 @@
         row.innerHTML = `
           <span class="log-date">${formatKorDate(k)}</span>
           <span class="log-detail">${escapeHtml(detail)}</span>
-          <span class="log-badge ${rec.status}">${rec.status === "sober" ? "금주" : "음주"}</span>
+          <span class="log-badge ${rec.status}">${rec.status === "sober" ? "금주" : beerIcon(12) + "음주"}</span>
         `;
         box.appendChild(row);
       });
