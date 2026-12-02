@@ -216,6 +216,12 @@
       color: var(--drink-ink);
       font-weight: 800;
     }
+    /* 무알콜맥주 칩은 금주와 같은 초록 톤으로 표시 */
+    .chip[data-name="무알콜맥주"].selected {
+      background: var(--sober-bg);
+      border-color: var(--sober-strong);
+      color: var(--sober-ink);
+    }
     .pick-label {
       font-size: 11px;
       font-weight: 800;
@@ -287,6 +293,8 @@
     .cal-cell.empty { cursor: default; }
     .cal-cell.sober { background: var(--sober-bg); border-color: var(--sober-strong); color: var(--sober-ink); }
     .cal-cell.drink { background: var(--drink-bg); border-color: var(--drink-strong); color: var(--drink-ink); }
+    /* 무알콜맥주: 배경·테두리는 금주(초록), 아이콘은 맥주잔 유지 */
+    .cal-cell.nonalc { background: var(--sober-bg); border-color: var(--sober-strong); color: var(--sober-ink); }
     .cal-cell.selected { box-shadow: inset 0 0 0 2px var(--text); }
     .cal-cell.today { box-shadow: 0 0 0 1.5px var(--text); }
     .cal-cell.today.selected { box-shadow: inset 0 0 0 2px var(--text); }
@@ -345,7 +353,7 @@
     <header>
       <div class="title-wrap">
         <h1>🍺 매일 음주량 체크</h1>
-        <span class="ver-badge">v1.4</span>
+        <span class="ver-badge">v1.5</span>
       </div>
       <div class="date-nav">
         <button class="nav-btn" onclick="moveDay(-1)">◀</button>
@@ -438,7 +446,7 @@
       <div class="log-list" id="logList"></div>
     </div>
 
-    <div class="app-footer">🍺 매일 음주량 체크 · v1.4 (2026-12-02)</div>
+    <div class="app-footer">🍺 매일 음주량 체크 · v1.5 (2026-12-02)</div>
   </div>
 
   <div class="toast" id="toast">저장했어요!</div>
@@ -481,6 +489,38 @@
       const today = toYmd(new Date());
       const prefix = str === today ? "오늘 · " : "";
       return `${prefix}${d.getMonth() + 1}/${d.getDate()}(${w})`;
+    }
+
+    // ── 무알콜맥주 판별 ───────────────────────────────────────────
+    // status가 'drink'여도 기록 내용이 무알콜(무알코올) 음료뿐이면 실제 알코올을
+    // 마시지 않은 금주로 집계한다. 달력 셀은 초록색, 아이콘은 맥주잔을 유지한다.
+    const NONALC_RE = /무알콜|무알코올|논알콜/;
+    const NONALC_PHRASE_RE = /(?:무알콜|무알코올|논알콜)\s*(?:맥주|비어|beer|와인|스파클링|칵테일|모히또|사이다|콜라|주)?/gi;
+    const ALCOHOL_RE = /소주|생맥|맥주|막걸리|와인|하이볼|위스키|양주|사케|청주|칵테일|보드카|데킬라|브랜디|코냑|소맥|폭탄주|동동주|복분자|매실주|고량주|탁주|약주|리큐르|럼주|진토닉|과실주/;
+
+    function isNonAlcoholic(rec) {
+      if (!rec || rec.status !== "drink") return false;
+      const amount = String(rec.amount || "");
+      if (!NONALC_RE.test(amount)) return false;
+      const items = amount.split(/[,，、/+·\n]/).map((s) => s.trim()).filter(Boolean);
+      if (!items.length) return false;
+      let found = false;
+      for (const item of items) {
+        if (NONALC_RE.test(item)) {
+          found = true;
+          // '무알콜맥주'·'무알콜 맥주 1캔'처럼 함께 온 주종명은 지우고, 남은 글자에
+          // 다른 실제 주류가 있으면(예: '무알콜맥주 1캔, 소주 반병') 음주로 판별한다.
+          const rest = item.replace(NONALC_PHRASE_RE, " ");
+          if (ALCOHOL_RE.test(rest)) return false;
+        } else if (ALCOHOL_RE.test(item)) {
+          return false;
+        }
+      }
+      return found;
+    }
+
+    function isSoberDay(rec) {
+      return !!rec && (rec.status === "sober" || isNonAlcoholic(rec));
     }
 
     // 귀여운 커스텀 맥주잔 SVG (거품·슬픈 표정·눈물) — 모든 기기에서 동일하게 보이도록 인라인
@@ -542,6 +582,9 @@
         pickedDrink = { name, unit, note: btn.dataset.note || "" };
       }
       updatePickHint();
+      if (pickedDrink && NONALC_RE.test(pickedDrink.name)) {
+        showToast("무알콜맥주는 금주로 집계돼요 👍");
+      }
     }
 
     function qtyText(qty, unit) {
@@ -550,9 +593,12 @@
 
     function updatePickHint() {
       const hint = document.getElementById("pickHint");
-      hint.textContent = pickedDrink
-        ? `— ${pickedDrink.name}${pickedDrink.note ? ` (${pickedDrink.note})` : ""} (단위: ${pickedDrink.unit})`
-        : "— 주류를 먼저 골라 주세요";
+      if (!pickedDrink) {
+        hint.textContent = "— 주류를 먼저 골라 주세요";
+        return;
+      }
+      const base = `— ${pickedDrink.name}${pickedDrink.note ? ` (${pickedDrink.note})` : ""} (단위: ${pickedDrink.unit})`;
+      hint.textContent = NONALC_RE.test(pickedDrink.name) ? `${base} · 금주로 집계돼요` : base;
     }
 
     function addQuantity(qty) {
@@ -607,14 +653,19 @@
         document.getElementById("amountInput").focus();
         return;
       }
-      records[selectedDate] = {
+      const rec = {
         status: currentStatus,
         amount: currentStatus === "drink" ? amount : "",
         memo,
         updatedAt: Date.now()
       };
+      records[selectedDate] = rec;
       persist();
-      showToast(currentStatus === "sober" ? "금주 기록 저장! 👏" : "음주 기록 저장 완료");
+      if (isNonAlcoholic(rec)) {
+        showToast("무알콜 기록 저장! 금주로 집계했어요 👏");
+      } else {
+        showToast(currentStatus === "sober" ? "금주 기록 저장! 👏" : "음주 기록 저장 완료");
+      }
       loadSelectedDateUI();
     }
 
@@ -654,21 +705,22 @@
       let drinkCnt = 0;
       Object.entries(records).forEach(([k, v]) => {
         if (k.startsWith(prefix)) {
-          if (v.status === "sober") soberCnt++;
+          if (isSoberDay(v)) soberCnt++;
           else if (v.status === "drink") drinkCnt++;
         }
       });
       document.getElementById("monthSoberVal").textContent = `${soberCnt}일`;
       document.getElementById("monthDrinkVal").textContent = `${drinkCnt}일`;
 
-      // 연속 금주 계산 (오늘 또는 어제부터 거슬러 올라가며 sober 카운트)
+      // 연속 금주 계산 (오늘 또는 어제부터 거슬러 올라가며 금주 카운트, 무알콜맥주 포함)
       let streak = 0;
       const d = new Date();
-      if (records[toYmd(d)]?.status === "drink") {
+      const todayRec = records[toYmd(d)];
+      if (todayRec && !isSoberDay(todayRec)) {
         streak = 0;
       } else {
-        if (!records[toYmd(d)]) d.setDate(d.getDate() - 1);
-        while (records[toYmd(d)]?.status === "sober") {
+        if (!todayRec) d.setDate(d.getDate() - 1);
+        while (isSoberDay(records[toYmd(d)])) {
           streak++;
           d.setDate(d.getDate() - 1);
         }
@@ -704,8 +756,10 @@
         cell.className = "cal-cell";
         if (ymd === today) cell.classList.add("today");
         if (ymd === selectedDate) cell.classList.add("selected");
-        if (rec?.status === "sober") cell.classList.add("sober");
-        if (rec?.status === "drink") cell.classList.add("drink");
+        const nonAlc = isNonAlcoholic(rec);
+        if (isSoberDay(rec)) cell.classList.add("sober");
+        if (rec?.status === "drink" && !nonAlc) cell.classList.add("drink");
+        if (nonAlc) cell.classList.add("nonalc");
 
         let mark = "";
         if (rec?.status === "sober") mark = `<span class="cal-dot sober-mark">○</span>`;
@@ -737,10 +791,15 @@
         const detail = rec.status === "drink"
           ? `${rec.amount}${rec.memo ? " · " + rec.memo : ""}`
           : (rec.memo || "금주 성공");
+        const nonAlc = isNonAlcoholic(rec);
+        const badgeCls = isSoberDay(rec) ? "sober" : "drink";
+        const badgeText = nonAlc
+          ? `${beerIcon(12)}무알콜`
+          : (rec.status === "sober" ? "금주" : beerIcon(12) + "음주");
         row.innerHTML = `
           <span class="log-date">${formatKorDate(k)}</span>
           <span class="log-detail">${escapeHtml(detail)}</span>
-          <span class="log-badge ${rec.status}">${rec.status === "sober" ? "금주" : beerIcon(12) + "음주"}</span>
+          <span class="log-badge ${badgeCls}">${badgeText}</span>
         `;
         box.appendChild(row);
       });
